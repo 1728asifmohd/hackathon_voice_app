@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const PORT = Number(process.env.PORT) || 3000;
-const KEY = (process.env.SARVAM_API_KEY || '').trim();
+const RAW_KEY = (process.env.SARVAM_API_KEY || '').trim();
+// The value from .env.example is a placeholder, so it counts as "key not set".
+const KEY = /^(your[_-]|placeholder|change[_-]?me)/i.test(RAW_KEY) ? '' : RAW_KEY;
 const API = 'https://api.sarvam.ai';
 const MAX_BODY = 4 * 1024 * 1024;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };

@@ -11,10 +11,17 @@
 </head>
 <body>
 <header class="bar"><a id="back" href="#/home" aria-label="Home" hidden>←</a><a class="brand" href="#/home"><span lang="hi">बयान</span> Bayaan</a><button id="lang"></button></header>
-<main id="view"><section class="hero"><h1>Bayaan</h1><p>Loading…</p></section></main>
+<main id="view">
+<section class="hero"><h1>Every word, as it was spoken.</h1>
+<p>Bayaan turns spoken police and court statements into a word-for-word record. Speak. Check. Hear it read back. Then sign.</p>
+<a class="btn primary big" href="#/setup">New Statement</a></section>
+<section><h2>Demo recordings</h2><div class="demos">
+<a class="demo" href="#/setup/bho-fir">Bhojpuri FIR: stolen motorcycle</a>
+<a class="demo" href="#/setup/mai-wit">Maithili witness: land dispute</a></div></section>
+</main>
 <dialog id="sheet"></dialog>
 <div id="toast" role="status"></div>
-<noscript>Bayaan needs JavaScript.</noscript>
+<noscript><p>Turn on JavaScript to record or play a statement.</p></noscript>
 <script type="module" src="/js/app.js"></script>
 </body>
 </html>

@@ -15,5 +15,12 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 90
       - run: curl -fsS http://localhost:3000/ | grep -q Bayaan
       - run: curl -fsS http://localhost:3000/api/config | grep -q '"serverStt":false'
+      - name: Start again with .env copied from .env.example
+        run: |
+          docker compose down
+          cp .env.example .env
+          docker compose up -d --wait --wait-timeout 90
+          curl -fsS http://localhost:3000/ | grep -q 'Every word, as it was spoken'
+          curl -fsS http://localhost:3000/api/config | grep -q '"serverStt":false'
       - if: failure()
         run: docker compose logs
