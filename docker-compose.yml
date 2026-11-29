@@ -1,0 +1,10 @@
+services:
+  bayaan:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional. The app starts and both demos work without it.
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    init: true
+    restart: unless-stopped

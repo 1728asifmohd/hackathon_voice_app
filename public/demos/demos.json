@@ -1,0 +1,29 @@
+[
+ {"id":"bho-fir","titleHi":"भोजपुरी FIR: मोटरसाइकिल चोरी","titleEn":"Bhojpuri FIR: stolen motorcycle","type":"fir","caseNo":"0412/2026","speaker":"रामसूरत यादव","lang":"bho","segments":[
+  {"who":"O","lang":"hi","src":"अपना नाम और गाँव बताइए।","hi":"अपना नाम और गाँव बताइए।","en":"Tell me your name and village."},
+  {"who":"W","lang":"bho","src":"हमार नाम {रामसूरत यादव|name|victim} ह, घर {गाँव बेलहरा|address} में बा।","hi":"मेरा नाम रामसूरत यादव है, घर गाँव बेलहरा में है।","en":"My name is Ramsurat Yadav, my home is in village Belhara."},
+  {"who":"W","lang":"bho","src":"साहब, हम FIR लिखवावे आइल बानी, हमार {मोटरसाइकिल||property} चोरी हो गइल।","hi":"साहब, मैं प्राथमिकी लिखवाने आया हूँ, मेरी मोटरसाइकिल चोरी हो गई।","en":"Sir, I have come to file an FIR, my motorcycle has been stolen."},
+  {"who":"O","lang":"hi","src":"यह कब की बात है?","hi":"यह कब की बात है?","en":"When did this happen?"},
+  {"who":"W","lang":"bho","src":"{दस तारीख|date|when} के साँझ {सात बजे|time|when} हम {चौक बाजार|address|place} में [तरकारी~0.71~तरकारी/तैयारी/सरकारी] कीने गइल रहनी।","hi":"दस तारीख की शाम सात बजे मैं चौक बाजार में सब्ज़ी खरीदने गया था।","en":"On the 10th, at seven in the evening, I had gone to Chowk Bazaar to buy vegetables.","fixed":{"hi":"बारह तारीख की शाम सात बजे मैं चौक बाजार में सब्ज़ी खरीदने गया था।","en":"On the 12th, at seven in the evening, I had gone to Chowk Bazaar to buy vegetables."}},
+  {"who":"W","lang":"bho","src":"नाहीं, हम {बारह तारीख|date} कहनी ह।","hi":"नहीं, मैंने बारह तारीख कहा है।","en":"No, I said the 12th."},
+  {"who":"O","lang":"hi","src":"गाड़ी का नंबर क्या है?","hi":"गाड़ी का नंबर क्या है?","en":"What is the vehicle number?"},
+  {"who":"W","lang":"bho","src":"गाड़ी के नंबर {यूपी पचास ए बी चौंतीस बारह|vehicle|property} ह, [करिया~0.68~करिया/हरिया/घड़िया] रंग के।","hi":"गाड़ी का नंबर यूपी पचास ए बी चौंतीस बारह है, काले रंग की।","en":"The vehicle number is UP 50 AB 34 12, black in colour."},
+  {"who":"W","kind":"unclear","lang":"bho","voice":"ऊ दू आदमी रहल लोग, मुँह पर गमछा बन्हले रहल।","alts":["ऊ दू आदमी रहल लोग, मुँह पर गमछा बन्हले रहल।","ऊ दूर आदमी रहल लोग, मुँह पर गमछा बन्हले रहल।","ऊ दू आदमी रहल लोग।"],"altsHi":["वे दो आदमी थे, मुँह पर गमछा बाँधे हुए थे।","वह दूर आदमी थे, मुँह पर गमछा बाँधे हुए थे।","वे दो आदमी थे।"],"altsEn":["They were two men, with a gamchha tied over the face.","Men were far off, with a gamchha tied over the face.","They were two men."]},
+  {"who":"W","lang":"bho","src":"हमरा शक {बिरजू|name|accused|0.58|बिरजू/बिरजा/सिरजू} पर बा, [ऊ~0.74~ऊ/ई/उहो] पहिले से ताकत रहल।","hi":"मुझे बिरजू पर शक है, वह पहले से ताक रहा था।","en":"I suspect Birju, he had been watching beforehand."},
+  {"who":"W","lang":"bho","src":"{सलीम|name|witness} भाई चश्मदीद गवाह बाड़ें, ऊ सब देखले बाड़ें।","hi":"सलीम भाई चश्मदीद गवाह हैं, उन्होंने सब देखा है।","en":"Salim bhai is an eyewitness, he has seen everything."},
+  {"who":"W","lang":"bho","src":"गाड़ी के दाम {पैंतालीस हजार रुपया|amount|property} रहल, हमार mobile नंबर {नौ आठ सात छह पाँच चार तीन दो एक शून्य|phone} ह।","hi":"गाड़ी का दाम पैंतालीस हजार रुपया था, मेरा मोबाइल नंबर नौ आठ सात छह पाँच चार तीन दो एक शून्य है।","en":"The vehicle was worth forty-five thousand rupees, my mobile number is 98765 43210."}
+ ]},
+ {"id":"mai-wit","titleHi":"मैथिली गवाह बयान: ज़मीन विवाद","titleEn":"Maithili witness: land dispute","type":"witness","caseNo":"118/2025","speaker":"सुमित्रा देवी","lang":"mai","segments":[
+  {"who":"O","lang":"hi","src":"अपना नाम बताइए और जो देखा वह बताइए।","hi":"अपना नाम बताइए और जो देखा वह बताइए।","en":"State your name and tell us what you saw."},
+  {"who":"W","lang":"mai","src":"हमर नाम {सुमित्रा देवी|name} अछि, घर {गाम मधुपुर|address} मे अछि।","hi":"मेरा नाम सुमित्रा देवी है, घर गाँव मधुपुर में है।","en":"My name is Sumitra Devi, my home is in village Madhupur."},
+  {"who":"W","lang":"mai","src":"ई झगड़ा {पाँच कट्ठा जमीन|amount|property} लेल अछि, [पोखरि~0.66~पोखरि/पोखरा/पोखर] लग।","hi":"यह झगड़ा पाँच कट्ठा ज़मीन के लिए है, तालाब के पास।","en":"This dispute is over five kattha of land, near the pond."},
+  {"who":"O","lang":"hi","src":"झगड़ा कब हुआ?","hi":"झगड़ा कब हुआ?","en":"When did the quarrel happen?"},
+  {"who":"W","lang":"mai","src":"{सोम दिन|date|when} भोरे {आठ बजे|time|when} {महेश झा|name|accused} आ हुनकर बेटा {रमण|name|accused|0.61|रमण/रमन/रामन} लाठी लऽ कऽ अएलाह।","hi":"सोमवार सुबह आठ बजे महेश झा और उनका बेटा रमण लाठी लेकर आए।","en":"On Monday at eight in the morning Mahesh Jha and his son Raman came with sticks."},
+  {"who":"W","lang":"mai","src":"हम mobile सँ police के call केलहुँ, मुदा कियो नहि आएल।","hi":"मैंने मोबाइल से पुलिस को कॉल किया, लेकिन कोई नहीं आया।","en":"I called the police from a mobile, but no one came."},
+  {"who":"W","kind":"unclear","lang":"mai","voice":"ओ हमर खेत मे ट्रैक्टर चला देलनि।","alts":["ओ हमर खेत मे ट्रैक्टर चला देलनि।","ओ हमर खेत मे ट्रक चला देलनि।","ओ हमर घर मे ट्रैक्टर चला देलनि।"],"altsHi":["उन्होंने मेरे खेत में ट्रैक्टर चला दिया।","उन्होंने मेरे खेत में ट्रक चला दिया।","उन्होंने मेरे घर में ट्रैक्टर चला दिया।"],"altsEn":["They drove a tractor over my field.","They drove a truck over my field.","They drove a tractor into my house."]},
+  {"who":"W","lang":"mai","src":"ओ हमर [आरि~0.55~आरि/आरी/अड़ि] तोड़ि देलनि आ [धमकी~0.76~धमकी/धमकि/चमकी] देलनि।","hi":"उन्होंने मेरी मेड़ तोड़ दी और धमकी दी।","en":"They broke my field boundary and threatened me."},
+  {"who":"W","kind":"overlap","lang":"mai","voice":"हम सच कहैत छी।","voice2":"एक-एक करके बोलिए।"},
+  {"who":"W","lang":"mai","src":"{गंगा राम|name|witness} सेहो देखने छलाह, ओ गवाही देताह।","hi":"गंगा राम ने भी देखा था, वे गवाही देंगे।","en":"Ganga Ram had also seen it, he will testify."},
+  {"who":"W","lang":"mai","src":"जमीनक कागज हमरा लग अछि।","hi":"ज़मीन का कागज़ मेरे पास है।","en":"I have the land papers with me."}
+ ]}
+]

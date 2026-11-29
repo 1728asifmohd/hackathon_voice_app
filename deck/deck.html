@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bayaan pitch deck</title>
+<style>
+@font-face{font-family:Mukta;font-weight:400;src:url(../public/fonts/mukta-latin-400-normal.woff2)}
+@font-face{font-family:Mukta;font-weight:700;src:url(../public/fonts/mukta-latin-700-normal.woff2)}
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:21px/1.42 Mukta,sans-serif;color:#14171f;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.s{width:1280px;height:720px;padding:48px 64px 44px 92px;position:relative;overflow:hidden;break-after:page;background:#fff}
+.s:last-child{break-after:auto}
+.s::before{content:"";position:absolute;left:58px;top:0;bottom:0;width:3px;background:#b3261e}
+.part{color:#b3261e;font-weight:700;font-size:19px;margin:0 0 2px}
+h1{font-size:42px;line-height:1.15;margin:0 0 20px;color:#1b2a5c;text-wrap:balance}
+h2{font-size:23px;margin:0 0 4px;color:#1b2a5c}
+p{margin:0 0 12px}ul,ol{margin:0;padding-left:24px}li{margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.n{position:absolute;right:40px;bottom:20px;font-size:15px;color:#555c6e}
+table{border-collapse:collapse;width:100%;font-size:19px}
+th{text-align:left;color:#1b2a5c;border-bottom:2px solid #1b2a5c;padding:5px 12px 5px 0}
+td{border-bottom:1px solid #c9d2d6;padding:7px 12px 7px 0;vertical-align:top}
+td:first-child{font-weight:700}
+.note{font-size:17px;color:#555c6e}
+.title{background:#1b2a5c;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.title h1{color:#fff;font-size:84px;margin:0 0 8px}.title p{font-size:30px;max-width:900px}.title .sub{font-size:22px;color:#cfd7f2}
+.shots{display:grid;grid-template-columns:repeat(3,1fr) 1.25fr;gap:24px}
+figure{margin:0}figure img{display:block;width:100%;height:430px;object-fit:cover;object-position:top;border:1px solid #c9d2d6;border-radius:10px}figcaption{font-size:18px;margin-top:8px}
+.q{border-left:4px solid #b3261e;padding-left:16px;font-size:24px}
+</style></head><body>
+
+<section class="s title"><h1>Bayaan</h1><p>A word-for-word record of what a person said to the police or a court, which they hear read back before it is final.</p><p class="sub">For speakers of Bhojpuri, Maithili, Awadhi and rural Hindi. Working prototype, Scaler x Flow hackathon, Round 2.</p></section>
+
+<section class="s"><p class="part">1. Problem and solution</p><h1>People confirm statements they could not check</h1>
+<div class="two"><div><h2>What happens today</h2><ul><li>A villager speaks in Bhojpuri or Maithili.</li><li>The station writer listens, translates mentally and writes a shorter version in formal Hindi-Urdu.</li><li>Words get lost. Local names, dates and places get misspelled.</li><li>A speaker who cannot read that language puts a signature or thumb mark on it anyway.</li></ul></div>
+<div><h2>What it costs</h2><ul><li>Months later the witness tells the court: "Maine aisa nahi kaha tha" (I did not say that).</li><li>The case is delayed or weakened, and one wrong name or number can harm an innocent person.</li><li>Officers spend hours writing pages by hand.</li></ul></div></div>
+<p class="q" style="margin-top:22px">For an FIR given orally, the law already requires this step: BNSS section 173(1) says it shall "be read over to the informant" and signed by the person giving it. Bayaan makes that step real, sentence by sentence, with a log.</p><span class="n">2</span></section>
+
+<section class="s"><p class="part">1. Problem and solution</p><h1>The speaker talks naturally. The app records, flags and reads back.</h1>
+<ol><li><b>Record.</b> The exact words appear on the left in the original language, with standard Hindi or English on the right. Language is marked for each sentence, and mixed words such as "FIR" stay as spoken.</li>
+<li><b>Flag doubt.</b> Words below 80% confidence turn yellow. Unclear stretches turn red. Recognised names, dates, amounts and numbers must be confirmed every time.</li>
+<li><b>Check.</b> The operator plays the 5-second clip, then confirms or corrects. Each change is logged with who, when, old text and new text.</li>
+<li><b>Read back.</b> The app reads each sentence aloud and asks "haan" or "nahi". A "nahi" re-records only that sentence.</li>
+<li><b>Sign and export.</b> Signing is locked until every sentence is confirmed. Police witness statements take no speaker signature. The PDF holds the original words, the Hindi or English version, timestamps, the edit log and a reference to the saved audio.</li></ol>
+<p><b>What changes:</b> the officer checks flagged words instead of writing pages. The speaker confirms every line. If the record is disputed, people can listen to the audio.</p><span class="n">3</span></section>
+
+<section class="s"><p class="part">1. Problem and solution</p><h1>Both demos run end to end today, without any keys</h1>
+<div class="shots"><figure><img src="record.png" alt=""><figcaption><b>Record:</b> the speaker corrects a date, and a noise warning appears.</figcaption></figure><figure><img src="review.png" alt=""><figcaption><b>Review:</b> 15 places to check before read-back opens.</figcaption></figure><figure><img src="readback.png" alt=""><figcaption><b>Read-back:</b> "haan" or "nahi" for every sentence.</figcaption></figure>
+<div><h2>Working</h2><ul style="font-size:19px"><li>Two full demos, Bhojpuri FIR and Maithili witness, with synthetic voices</li><li>Audio saved in pieces, so a closed tab does not lose it</li><li>Form shows "Not mentioned" instead of guessing</li><li>Hindi and English interface</li></ul><h2>Not proven yet</h2><ul style="font-size:19px"><li>Accuracy on real dialect speakers</li><li>Live server speech with a real key</li><li>Automatic detection of two people talking: in live use the operator marks it</li></ul></div></div><span class="n">4</span></section>
+
+<section class="s"><p class="part">2. Who it is for</p><h1>About 6.8 crore people speak these three languages</h1>
+<div class="two"><table><tr><th>Speakers (Census 2011)</th><th>Number</th></tr><tr><td>Bhojpuri</td><td>about 5.05 crore</td></tr><tr><td>Maithili</td><td>about 1.36 crore</td></tr><tr><td>Awadhi</td><td>about 38.5 lakh</td></tr></table>
+<table><tr><th>Where statements are taken</th><th>Number</th></tr><tr><td>Police stations, Uttar Pradesh</td><td>about 1,900 to 2,000</td></tr><tr><td>Police stations, Bihar</td><td>about 1,300 to 1,430</td></tr><tr><td>Pending district court cases, UP</td><td>about 1.13 crore</td></tr><tr><td>Pending district court cases, Bihar</td><td>about 37 lakh</td></tr></table></div>
+<div class="two" style="margin-top:22px"><div><h2>People who use the app</h2><p>Station writers and investigating officers. Lawyers and their clerks. Court staff who record depositions.</p></div><div><h2>People who benefit</h2><p>Complainants, witnesses and accused, many of them elderly or with little schooling. Judges, who get a clearer record.</p></div></div>
+<p><b>Possible volume:</b> about 3,200 stations at 5 statements a day is about 16,000 statements a day. The 5 a day is our assumption and will be measured in the pilot.</p>
+<p class="note">Census counts understate the region, because some speakers report their language as Hindi. Not everyone counted will ever give a statement. Sources are on the last slide.</p><span class="n">5</span></section>
+
+<section class="s"><p class="part">3. What it depends on</p><h1>Every outside service is optional and can be replaced</h1>
+<table><tr><th style="width:20%">We use</th><th style="width:34%">For</th><th>Limit we know about</th></tr>
+<tr><td>Sarvam AI speech to text (saaras:v4)</td><td>Live transcription, through our server so the key stays private</td><td>Supports Maithili and Hindi. It has no Bhojpuri or Awadhi model, so the Hindi model handles them. It gives no word confidence, so we run two passes and flag words that differ.</td></tr>
+<tr><td>Sarvam AI translation</td><td>Maithili to Hindi, and English versions</td><td>No Bhojpuri or Awadhi. Their Hindi is a labelled word-by-word draft that an officer must check.</td></tr>
+<tr><td>Browser speech recognition</td><td>Live mode without a key; optional spoken "haan" and "nahi"</td><td>Hindi only. In Chrome the audio goes to Google. It can stall on Android.</td></tr>
+<tr><td>Piper Hindi voices</td><td>Bundled prompts and demo read-back</td><td>Two of three voices are non-commercial, so they must be replaced before sale. Other sentences use the device's Hindi voice, or the officer reads aloud.</td></tr>
+<tr><td>Node.js and the browser</td><td>The app and local storage</td><td>No npm packages. Data stays in the browser in this prototype.</td></tr></table><span class="n">6</span></section>
+
+<section class="s"><p class="part">3. What it depends on: cost and failure</p><h1>If a service gets costly or stops, the statement still gets recorded</h1>
+<div class="two"><div><h2>What one 15-minute statement costs</h2>
+<table><tr><td>Speech, two passes</td><td>Rs 15</td></tr><tr><td>Translation to English</td><td>Rs 18</td></tr><tr><td>Maithili to Hindi as well</td><td>Rs 18 more</td></tr><tr><td>Total</td><td>Rs 33 (Bhojpuri), Rs 51 (Maithili)</td></tr></table>
+<p class="note" style="margin-top:8px">Estimate from list prices of Rs 30 per audio hour and Rs 20 per 10,000 characters, at 100 words a minute and 6 characters a word, all audio sent. Excludes hosting and staff.</p>
+<h2>If the price rises</h2><ul><li>Drop the second pass: speech cost halves, and every word is then marked unsure.</li><li>Translate only when asked.</li><li>Move to a self-hosted open model.</li></ul></div>
+<div><h2>If a service stops, in the app now</h2><ul><li><b>Speech API error:</b> that stretch becomes "[unclear]" with its audio kept.</li><li><b>Browser speech stops:</b> recording continues, and the gap is marked "Manual transcription needed".</li><li><b>No key or no network speech:</b> record only, then type from the audio.</li><li><b>No translation:</b> the original-language record is unaffected.</li><li><b>No Hindi voice:</b> the officer reads the sentence aloud.</li></ul>
+<h2>Replacement options, not yet built in</h2><p>AI4Bharat IndicConformer lists Maithili and is listed under an MIT licence. A Bhashini-listed model covers Bhojpuri. We found no confirmed Awadhi model.</p></div></div><span class="n">7</span></section>
+
+<section class="s"><p class="part">The main risk</p><h1>A wrong word in a legal record is the biggest risk</h1>
+<div class="two"><div><h2>How the design limits it</h2><ul><li>The app is never the final authority. An officer resolves every flag and the speaker confirms every line.</li><li>Only a clear "haan" counts. An unclear answer is asked again.</li><li>The original audio is kept, with a SHA-256 fingerprint.</li><li>Form fields copy spoken words only.</li><li>A confident mistake can still slip past the flags. Read-back is the second net, and the audio is the third.</li></ul></div>
+<div><h2>What must be true before real use</h2><ul><li><b>Approval:</b> state police or the High Court must accept the process. It starts as an assistant to the official writer.</li><li><b>Signatures:</b> BNSS section 181 says statements made to police during an investigation shall not be signed by the person making them. In the prototype, a police witness statement ends at read-back and only the officer signs. An FIR is signed by the speaker, as section 173 requires. A lawyer should confirm this before the pilot.</li><li><b>Data:</b> encrypted storage, real logins and audio storage under the police or court's control.</li></ul></div></div><span class="n">8</span></section>
+
+<section class="s"><p class="part">4. Launch plan: first users</p><h1>Start in Azamgarh: 20 lawyers first, then 5 police stations</h1>
+<table><tr><th style="width:16%">When</th><th style="width:44%">What we do</th><th>How we reach them</th></tr>
+<tr><td>Before start</td><td>Collect 300 Bhojpuri and Awadhi samples with consent and hand-transcribe them. Confirm the signature rules with a lawyer. Add secure storage.</td><td>Native speakers and law students as transcribers</td></tr>
+<tr><td>Month 1</td><td>20 lawyers use it for client briefings. Measure handwritten time in week 1 as the baseline.</td><td>District bar association demos, and one clerk trained per chamber. Lawyers can decide for themselves.</td></tr>
+<tr><td>Month 2</td><td>5 police stations use it beside the official writer, once permission is given.</td><td>Request to the district police chief, with month 1 results and live demos</td></tr>
+<tr><td>Month 3</td><td>Full use at pilot stations. Publish results, including failures.</td><td>Review with police, bar association and court staff</td></tr></table>
+<p style="margin-top:16px"><b>If police permission is late,</b> the lawyer pilot continues alone and gives us real dialect data.</p>
+<p><b>Pilot speech cost:</b> 5 stations at 5 statements a day for 60 days is 1,500 statements, or about Rs 50,000 to Rs 77,000 at the cost on slide 7. Volume is an assumption.</p><span class="n">9</span></section>
+
+<section class="s"><p class="part">4. Launch plan: proof and growth</p><h1>We grow only if the pilot meets these targets</h1>
+<table><tr><th>Measure</th><th>Target</th><th>How it is checked</th></tr>
+<tr><td>Accuracy</td><td>At least 90% of words correct before review</td><td>300 hand-transcribed samples</td></tr>
+<tr><td>Time</td><td>40% less time per statement</td><td>Handwritten baseline from week 1</td></tr>
+<tr><td>Understanding</td><td>90% of speakers say they understood and agreed</td><td>Survey, compared with the current process</td></tr>
+<tr><td>Adoption</td><td>70% of statements at pilot stations by month 3</td><td>Station register compared with app records</td></tr>
+<tr><td>Errors caught</td><td>Count, no target</td><td>Sentences corrected in read-back</td></tr></table>
+<div class="two" style="margin-top:22px"><div><h2>How it grows</h2><ol><li>More lawyers in Azamgarh and nearby districts</li><li>District by district in eastern UP, with police approval</li><li>Bihar, led by Maithili, which has direct API support</li><li>Court depositions, with High Court approval</li></ol></div><div><h2>How it pays for itself (to be tested)</h2><p>Lawyers: a fee per statement above the Rs 33 to Rs 51 service cost. Police and courts: a yearly licence per station, hosted by the state. Speakers never pay.</p><p><b>Stop rule:</b> if accuracy stays below 90%, Bayaan stays a recording and read-back tool while the speech model improves.</p></div></div><span class="n">10</span></section>
+
+<section class="s"><p class="part">Sources</p><h1>Where the numbers come from</h1>
+<ul style="font-size:18px"><li><b>Speakers:</b> Census 2011 figures as given on Wikipedia: List of languages by number of native speakers in India (Bhojpuri 5.058 crore, Maithili 1.358 crore); Bhojpuri language (5.05 crore); Awadhi language (38.5 lakh).</li>
+<li><b>Police stations, UP:</b> 2,015 as of September 2021, Wikipedia, Uttar Pradesh Police. The range allows for other counts of just over 1,900.</li>
+<li><b>Police stations, Bihar:</b> around 1,300 (Indian Masterminds, 19 November 2026) and 1,434 after outposts were upgraded (Deccan Herald). Sources differ.</li>
+<li><b>Court cases:</b> National Judicial Data Grid figures from Law Ministry replies to Parliament, reported by IANS on 13 February 2026 (UP 1,13,45,328) and Moneylife (Bihar about 37 lakh, as of 31 December 2025).</li>
+<li><b>Law:</b> Bharatiya Nagarik Suraksha Sanhita 2023, sections 173(1) and 181(1), text as published on writinglaw.com. To be confirmed with a lawyer.</li>
+<li><b>Prices and language support:</b> Sarvam AI documentation, docs.sarvam.ai, read in November 2026.</li>
+<li><b>Open models:</b> AIKosh listings for AI4Bharat IndicConformer and SPRING-INX Bhojpuri.</li>
+<li><b>Our assumptions:</b> 5 statements per station per day, 15 minutes per statement, 100 words a minute, 6 characters a word.</li>
+<li><b>Demo content:</b> people and events are fictional, voices are synthetic, and dialect text awaits a native-speaker check.</li></ul><span class="n">11</span></section>
+</body></html>

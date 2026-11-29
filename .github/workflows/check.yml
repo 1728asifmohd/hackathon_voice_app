@@ -1,0 +1,19 @@
+name: check
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Start exactly as the judges do, with no .env and no keys
+        run: docker compose up -d --build --wait --wait-timeout 90
+      - run: curl -fsS http://localhost:3000/ | grep -q Bayaan
+      - run: curl -fsS http://localhost:3000/api/config | grep -q '"serverStt":false'
+      - if: failure()
+        run: docker compose logs
