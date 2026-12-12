@@ -51,11 +51,16 @@ export class BrowserStt {
   }
 }
 
+// Errors after which retrying the server is pointless for this statement.
+const FATAL = new Set(['key_not_set', 'provider_quota', 'offline']);
+
 // Cuts audio at pauses (max 20 s) and sends each piece to our server, which holds the key.
+// onError(reason, fatal): fatal is true after 2 failures in a row, or at once for FATAL reasons,
+// so the screen can switch to another engine instead of marking every later sentence unclear.
 export class ServerStt {
   constructor({ lang, terms, now, onPartial, onFinal, onError }) {
     Object.assign(this, { lang, terms, now, onPartial, onFinal, onError });
-    this.buf = []; this.voiced = 0; this.quiet = 0; this.start0 = 0; this.queue = Promise.resolve(); this.open = true;
+    this.buf = []; this.voiced = 0; this.quiet = 0; this.start0 = 0; this.queue = Promise.resolve(); this.open = true; this.fails = 0;
   }
   start() { this.start0 = this.now(); }
   feed(pcm, rms) {
@@ -73,14 +78,21 @@ export class ServerStt {
     this.onPartial('…');
     this.queue = this.queue.then(async () => {
       try {
+        if (globalThis.navigator?.onLine === false) throw new Error('offline');
         const q = new URLSearchParams({ lang: this.lang, terms: JSON.stringify(this.terms) });
-        const r = await fetch('/api/transcribe?' + q, { method: 'POST', body: wav(buf), headers: { 'content-type': 'audio/wav' } });
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error);
+        let r;
+        try { r = await fetch('/api/transcribe?' + q, { method: 'POST', body: wav(buf), headers: { 'content-type': 'audio/wav' }, signal: AbortSignal.timeout(30_000) }); } catch { throw new Error('offline'); }
+        const d = await r.json().catch(() => ({ error: 'server_error' }));
+        if (!r.ok) throw new Error(d.error || 'server_error');
+        this.fails = 0;
         // One pass only (second failed) means no agreement check, so conf stays under the review threshold.
         if (d.text.trim()) this.onFinal({ alts: [d.text.trim(), ...(d.second ? [d.second.trim()] : [])], conf: d.second === null ? 0.7 : 0.9, start, end });
         else this.onFinal({ alts: [], failed: true, start, end });
-      } catch (e) { this.onError(e.message); this.onFinal({ alts: [], failed: true, start, end }); }
+      } catch (e) {
+        this.fails++;
+        this.onFinal({ alts: [], failed: true, start, end });
+        this.onError(e.message, this.fails >= 2 || FATAL.has(e.message));
+      }
       this.onPartial('');
     });
   }

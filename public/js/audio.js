@@ -89,6 +89,39 @@ export function stopSpeaking() {
   if (el) { el.pause(); el = null; }
   globalThis.speechSynthesis?.cancel();
 }
+// The server can speak Hindi for phones that have no Hindi voice (set from /api/config).
+let serverVoice = false;
+export const useServerVoice = on => { serverVoice = on; };
+const voiceCache = new Map(); // text -> blob URL, so "Repeat" costs nothing
+
+async function playUrl(url) {
+  return new Promise(res => {
+    el = new Audio(url);
+    const a = el;
+    a.onended = () => res('done');
+    a.onpause = () => { if (!a.ended) res('cancelled'); };
+    a.onerror = () => res('fail');
+    a.play().catch(() => res('fail'));
+  });
+}
+
+async function serverSpeak(t, me) {
+  if (!serverVoice || globalThis.navigator?.onLine === false) return 'fail';
+  let url = voiceCache.get(t);
+  if (!url) {
+    try {
+      const r = await fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: t }), signal: AbortSignal.timeout(15_000) });
+      if (!r.ok) return 'fail';
+      url = URL.createObjectURL(await r.blob());
+      voiceCache.set(t, url);
+    } catch { return 'fail'; }
+  }
+  if (me !== speaking) return 'cancelled';
+  const out = await playUrl(url);
+  return out === 'fail' ? 'fail' : me === speaking ? out : 'cancelled';
+}
+
+// Order: prepared audio file -> this device's Hindi voice -> server voice -> 'no-voice'.
 // Resolves 'done', 'cancelled', or 'no-voice' (the officer must read it aloud).
 export async function speak(t) {
   stopSpeaking();
@@ -96,24 +129,21 @@ export async function speak(t) {
   await ready;
   if (me !== speaking) return 'cancelled';
   if (manifest[t]) {
-    const ok = await new Promise(res => {
-      el = new Audio(manifest[t]);
-      const a = el;
-      a.onended = () => res('done');
-      a.onpause = () => { if (!a.ended) res('cancelled'); };
-      a.onerror = () => res('fail');
-      a.play().catch(() => res('fail'));
-    });
+    const ok = await playUrl(manifest[t]);
     if (ok !== 'fail') return me === speaking ? ok : 'cancelled';
   }
   const v = hindiVoice();
-  if (!v) return 'no-voice';
-  return new Promise(res => {
+  const local = v ? await new Promise(res => {
     const u = new SpeechSynthesisUtterance(t);
     u.voice = v; u.lang = v.lang; u.rate = 0.85;
-    const timer = setTimeout(() => res('no-voice'), 4000 + t.length * 180);
+    const timer = setTimeout(() => res('fail'), 4000 + t.length * 180);
     u.onend = () => { clearTimeout(timer); res(me === speaking ? 'done' : 'cancelled'); };
-    u.onerror = () => { clearTimeout(timer); res(me === speaking ? 'no-voice' : 'cancelled'); };
+    u.onerror = () => { clearTimeout(timer); res(me === speaking ? 'fail' : 'cancelled'); };
     speechSynthesis.speak(u);
-  });
+  }) : 'fail';
+  if (local !== 'fail') return local;
+  globalThis.speechSynthesis?.cancel(); // a stuck device voice must not talk over the server voice
+  if (me !== speaking) return 'cancelled';
+  const remote = await serverSpeak(t, me);
+  return remote === 'fail' ? 'no-voice' : remote;
 }

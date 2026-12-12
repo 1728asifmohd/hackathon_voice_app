@@ -1,7 +1,7 @@
 import { h, T, row, paneHead, showLegal, toast } from '../ui.js';
 import { getStatement, putStatement, putAudio, putChunk, getChunks, dropChunks, log, sha256, uid, glossary } from '../store.js';
 import { Mic, wav, speak, stopSpeaking, stopPlayback, playBuffer, loadStatementAudio, audioContext } from '../audio.js';
-import { BrowserStt, ServerStt, translate } from '../stt.js';
+import { BrowserStt, ServerStt, translate, browserSttAvailable } from '../stt.js';
 import { SignalMonitor, clock, isUnclear } from '../nlp.js';
 import { addSeg, newSeg, segFromSpeech, loadDemos } from '../segments.js';
 import { LEGAL, MARKERS } from '../lexicon.js';
@@ -39,7 +39,7 @@ export async function record(root, ctx, id) {
   const now = () => (demo ? dt : mic?.time || 0);
   const $ = s => root.querySelector(s);
 
-  root.innerHTML = String(h`<div class="rec"><header class="rechead"><div><b>${st.speaker}</b><small>${st.caseNo || st.ref}</small></div><div class="live"><span class="dot" hidden></span><span id="lbl"></span><time id="timer">00:00</time></div></header>
+  root.innerHTML = String(h`<div class="rec"><header class="rechead"><div><b>${st.speaker}</b><small>${st.caseNo || st.ref}</small></div><div class="live"><span id="eng" class="eng"></span><span class="dot" hidden></span><span id="lbl"></span><time id="timer">00:00</time></div></header>
     <div id="banner" class="banner" role="status" hidden></div>
     <div id="ph">${paneHead(false)}</div><ol class="rows" id="rows"></ol><p id="partial" lang="hi"></p>
     <footer class="dock"><div class="meter" aria-hidden="true"><i id="lv"></i></div>
@@ -50,6 +50,8 @@ export async function record(root, ctx, id) {
   function paint() {
     $('.dot').hidden = state !== 'on';
     $('#lbl').textContent = state === 'on' ? T('रिकॉर्डिंग', 'Recording') : state === 'paused' ? T('रुका हुआ', 'Paused') : state === 'saving' ? T('सहेज रहे हैं', 'Saving') : T('तैयार', 'Ready');
+    const eng = { server: T('सर्वर से लिखाई', 'Server speech'), browser: T('ब्राउज़र से लिखाई', 'Browser speech'), none: T('सिर्फ़ आवाज़', 'Audio only'), demo: T('डेमो', 'Demo') }[st.engine] || '';
+    $('#eng').textContent = eng; $('#eng').className = 'eng e-' + st.engine;
     const m = $('#mic');
     m.className = 'mic ' + state;
     m.textContent = state === 'on' ? T('रुकें', 'Pause') : state === 'paused' ? T('जारी', 'Resume') : T('बोलें', 'Start');
@@ -149,13 +151,35 @@ export async function record(root, ctx, id) {
     const o = { track: mic.track, now, lang: st.lang, terms: terms(),
       onPartial: p => { partial = p; if (alive) $('#partial').textContent = p; if (p) monitor.speech(now()); },
       onFinal: r => { monitor.speech(now()); jobs.push(add(segFromSpeech(st, r, who))); },
-      onError: () => {
+      onError: (reason, fatal) => {
+        if (st.engine === 'server') {
+          if (fatal) fallBack(reason, o);
+          return; // a single failed piece is already marked unclear; the audio is kept
+        }
         if (st.engine === 'browser') { dead = true; deadAt = lastEnd; }
         show({ kind: 'orange', text: T('लिखाई रुक गई। आवाज़ सहेजी जा रही है, बाद में लिख सकते हैं।', 'Transcription stopped. Audio is still being saved, so you can type it later.') });
       } };
     stt = st.engine === 'server' ? new ServerStt(o) : st.engine === 'browser' ? new BrowserStt(o) : null;
     stt?.start();
+    paint();
     return true;
+  }
+
+  // Fallback chain: server speech -> browser speech (Hindi) -> record only. Audio is saved in every case.
+  function fallBack(reason, o) {
+    if (st.engine !== 'server') return;
+    stt.open = false; // pieces already sent still arrive
+    const old = stt;
+    old.stop().catch(() => {});
+    const next = browserSttAvailable ? 'browser' : 'none';
+    log(st, 'engine-switched', 'server', `${next} (${reason})`);
+    st.engine = next;
+    stt = next === 'browser' ? new BrowserStt(o) : null;
+    if (stt && state === 'on' && !prompting) stt.start(); else if (stt) { stt.on = false; }
+    putStatement(st);
+    show({ kind: 'orange', text: next === 'browser'
+      ? T('सर्वर से लिखाई नहीं हो रही। अब ब्राउज़र (हिंदी) से लिख रहे हैं। आवाज़ सहेजी जा रही है।', 'Server speech failed. Switched to browser speech (Hindi). Audio is still being saved.')
+      : T('लिखाई नहीं हो रही। सिर्फ़ आवाज़ सहेजी जा रही है, बाद में लिख सकते हैं।', 'Speech service failed. Recording audio only, so you can type it later.') });
   }
   const terms = () => [...new Set([...glossary().map(g => g.term), st.speaker, ...(MARKERS[st.lang] || []).slice(0, 12), ...LEGAL.map(g => g.keys.find(k => /[ऀ-ॿ]/u.test(k))).filter(Boolean)])].slice(0, 50);
   let writes = Promise.resolve();

@@ -4,6 +4,7 @@ import { record } from './views/record.js';
 import { review } from './views/review.js';
 import { readback } from './views/readback.js';
 import { sign, exportView } from './views/sign.js';
+import { useServerVoice } from './audio.js';
 
 const views = { home, setup, record, review, readback, sign, export: exportView };
 const root = document.getElementById('view');
@@ -45,7 +46,7 @@ addEventListener('hashchange', route);
 setUiLang(uiLang());
 const json = u => fetch(u).then(r => (r.ok ? r.json() : Promise.reject(new Error(u))));
 Promise.allSettled([json('/api/config'), json('/demos/prompts.json')]).then(([c, p]) => {
-  if (c.status === 'fulfilled') ctx.config = c.value;
+  if (c.status === 'fulfilled') { ctx.config = c.value; useServerVoice(Boolean(c.value.serverStt)); }
   if (p.status === 'fulfilled') ctx.prompts = p.value;
   route();
 });

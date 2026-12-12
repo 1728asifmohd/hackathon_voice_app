@@ -54,7 +54,8 @@ Raw audio is always saved on the device as WAV, in pieces during recording, so a
 
 ## Code
 
-- `server.js`: static files and the speech and translation proxy
+- `server.js`: static files, and the API routes for Docker / `node server.js`
+- `lib/api.js`: the speech, translation and read-back voice proxy, shared by `server.js` and the Vercel functions in `api/`
 - `public/js/nlp.js`: language, entity, confidence, correction and sign-off rules
 - `public/js/views/`: the screens
 - `public/demos/`: demo transcripts

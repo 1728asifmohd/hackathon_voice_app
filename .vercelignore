@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+test
+tools
+deck
+Dockerfile
+docker-compose.yml
+server.js
+*.md
