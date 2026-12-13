@@ -175,3 +175,13 @@ figure{margin:0}figure img{width:100%;border-bottom:1.5px solid var(--ink)}
 .pad{position:relative;max-width:560px}
 .padhint{position:absolute;inset:10px 0 0;display:grid;place-items:center;color:#8b95a3;font-weight:700;pointer-events:none;text-align:center;padding:0 12px}
 .padhint[hidden]{display:none}
+.why{background:#eef3ff;border-left:4px solid var(--blue);border-radius:6px;padding:10px 12px;margin:8px 0 12px;font-size:.92rem}
+.why ul{margin:4px 0 0;padding-left:18px}.why li+li{margin-top:4px}
+.checks{background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:.88rem}
+.checks div{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}.checks i{font-style:normal;font-weight:700;font-size:1.05rem}
+.checks a{font-weight:700}
+.how .steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.how .sthead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.how h2{margin:0;font-size:1.05rem}
+.how .where{font-size:.75rem;font-weight:700;border:1.5px solid var(--line);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.how .fb{font-size:.9rem;border-left:4px solid var(--orange);padding-left:10px}
+.how .status{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px}.how .status .on span{color:#1d7a3e}.how .status .off span{color:var(--tape)}

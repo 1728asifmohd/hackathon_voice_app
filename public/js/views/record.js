@@ -138,7 +138,7 @@ export async function record(root, ctx, id) {
       stt?.feed(block, rms);
       for (const e of monitor.push(t, rms)) {
         if (e.type === 'noise-start') prompt('noise', NOISE());
-        if (e.type === 'noise-end') add(newSeg({ who, kind: 'unclear', start: e.from, end: e.to, lang: st.lang === 'auto' ? 'hi' : st.lang, alts: [] }));
+        if (e.type === 'noise-end') add(newSeg({ who, kind: 'unclear', cause: 'noise', start: e.from, end: e.to, lang: st.lang === 'auto' ? 'hi' : st.lang, alts: [] }));
         if (e.type === 'silence') prompt('silence');
       }
     });
@@ -207,7 +207,7 @@ export async function record(root, ctx, id) {
       if (r?.ok) st.audioSha = await sha256(await r.blob());
     } else if (was !== 'idle') {
       const end = now();
-      if (monitor.noisy) await add(newSeg({ who, kind: 'unclear', start: monitor.noiseStart, end, lang: 'hi', alts: [] }));
+      if (monitor.noisy) await add(newSeg({ who, kind: 'unclear', cause: 'noise', start: monitor.noiseStart, end, lang: 'hi', alts: [] }));
       await stt?.stop();
       await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, 8000))]);
       mic.close();

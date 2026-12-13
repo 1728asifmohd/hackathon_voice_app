@@ -17,7 +17,7 @@ export async function home(root, { go }) {
       <div class="demos">${demos.map(d => h`<button class="demo" data-act="demo" data-id="${d.id}"><span class="play" aria-hidden="true">▶</span><span><b>${T(d.titleHi, d.titleEn)}</b><small>${L(LANGS[d.lang])}, ${Math.round(d.duration)} ${T('सेकंड', 'seconds')}</small></span></button>`)}</div></section>
     <section><h2>${T('सहेजे गए बयान', 'Saved statements')}</h2>
       ${list.length ? h`<ul class="list">${list.map(s => h`<li><a href="#/${target(s)}/${s.id}"><span class="lt"><b>${s.speaker}</b><span class="st s-${s.status}">${L(STATUS[s.status])}</span></span><small>${L(TYPES[s.type])}${s.caseNo ? ` · ${s.caseNo}` : ''} · ${when(s.createdAt)}</small></a>${s.status !== 'signed' ? h`<button class="mini" data-act="del" data-id="${s.id}" aria-label="${T('हटाएँ', 'Delete')}">✕</button>` : ''}</li>`)}</ul>` : h`<p class="empty">${T('अभी कोई बयान नहीं है। डेमो चलाएँ या नया बयान शुरू करें।', 'No statements yet. Play a demo or start a new statement.')}</p>`}</section>
-    <section class="foot"><button class="btn" data-act="gloss">${T('थाने की शब्द सूची', 'Station glossary')} (${glossary().length})</button><button class="btn" data-act="officer">${T('अधिकारी', 'Officer')}: ${officer()}</button></section>`);
+    <section class="foot"><a class="btn" href="#/how">${T('यह कैसे काम करता है', 'How it works')}</a><button class="btn" data-act="gloss">${T('थाने की शब्द सूची', 'Station glossary')} (${glossary().length})</button><button class="btn" data-act="officer">${T('अधिकारी', 'Officer')}: ${officer()}</button></section>`);
 
   root.onclick = async e => {
     const b = e.target.closest('[data-act]');

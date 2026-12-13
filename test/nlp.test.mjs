@@ -102,3 +102,26 @@ test('signal monitor: noise, silence, normal speech', () => {
   assert.deepEqual(runMon(12, () => 0.001), ['silence']);
   assert.deepEqual(runMon(10, () => 0.1, t => Math.round(t * 10) % 10 === 0), []);
 });
+
+test('flag reasons explain each kind of flag', () => {
+  const words = n.wordsFromAlternatives(['हमार नाम रामसूरत यादव ह', 'हमार नाम राम सूरत यादव ह']);
+  const r = n.flagReasons({ words }, words.find(w => w.c < n.THRESHOLD));
+  assert.equal(r[0].code, 'disagree');
+  assert.ok(r[0].heard.length >= 2);
+  const fact = n.parseMarkup('{रामसूरत यादव|name|victim}')[0];
+  assert.deepEqual(n.flagReasons({ words: [fact] }, fact), [{ code: 'fact', ent: 'name', field: 'victims' }]);
+  const fixed = { t: 'बारह तारीख', c: 0.95, ent: 'date', role: 'when', alts: ['बारह तारीख', 'दस तारीख'], ok: false };
+  assert.deepEqual(n.flagReasons({ words: [fixed], fixed: 'दस तारीख' }, fixed).map(x => x.code), ['corrected', 'fact']);
+  assert.equal(n.flagReasons({ kind: 'unclear', cause: 'no-text' })[0].code, 'no-text');
+  assert.equal(n.flagReasons({ kind: 'unclear', alts: ['a', 'b', 'c'] })[0].code, 'noise');
+  assert.equal(n.flagReasons({ kind: 'overlap' })[0].code, 'overlap');
+});
+
+test('check summary counts the checks run on the Bhojpuri demo', () => {
+  const d = demos.find(x => x.id === 'bho-fir');
+  const segments = d.segments.map(s => ({ who: s.who, kind: s.kind || 'speech', words: s.src ? n.parseMarkup(s.src) : [], alts: s.alts || [] }));
+  const s = n.checkSummary({ segments, log: [{ action: 'speaker-correction' }, { action: 'readback-yes (voice)' }, { action: 'readback-yes (button)' }, { action: 'engine-switched' }] });
+  assert.equal(s.sentences, d.segments.length);
+  assert.ok(s.disagreements >= 3 && s.facts >= 3 && s.noisy >= 1);
+  assert.deepEqual([s.corrections, s.readbackVoice, s.readbackButton, s.engineSwitches], [1, 1, 1, 1]);
+});

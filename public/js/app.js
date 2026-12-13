@@ -5,8 +5,9 @@ import { review } from './views/review.js';
 import { readback } from './views/readback.js';
 import { sign, exportView } from './views/sign.js';
 import { useServerVoice } from './audio.js';
+import { how } from './views/how.js';
 
-const views = { home, setup, record, review, readback, sign, export: exportView };
+const views = { home, setup, record, review, readback, sign, export: exportView, how };
 const root = document.getElementById('view');
 let leave = null, seq = 0;
 const ctx = {

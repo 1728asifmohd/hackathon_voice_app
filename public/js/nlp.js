@@ -236,3 +236,41 @@ export class SignalMonitor {
     return events;
   }
 }
+
+// Why a word or stretch needs a human check. Codes only; the screen turns them into sentences.
+const ROLE_FIELD = { when: 'when', place: 'place', accused: 'accused', victim: 'victims', witness: 'witnesses', property: 'property' };
+export function flagReasons(seg, w = null) {
+  if (!w) {
+    if (seg.kind === 'overlap') return [{ code: 'overlap' }];
+    if (seg.kind === 'manual') return [{ code: 'manual' }];
+    return [{ code: seg.cause === 'no-text' ? 'no-text' : 'noise', options: seg.alts?.length || 0 }];
+  }
+  const out = [];
+  if (seg.fixed && w.alts?.includes(seg.fixed) && w.t !== seg.fixed) out.push({ code: 'corrected', from: seg.fixed, to: w.t });
+  else if (w.c < THRESHOLD && w.alts?.length > 1) out.push({ code: 'disagree', heard: w.alts.slice(0, 3), conf: w.c });
+  else if (w.c < THRESHOLD) out.push({ code: 'low', conf: w.c });
+  if (w.ent) out.push({ code: 'fact', ent: w.ent, field: ROLE_FIELD[w.role] || null });
+  return out;
+}
+
+// Counts of every check the app ran on one statement, for the "How this was checked" panel.
+export function checkSummary(st) {
+  const segs = st.segments || [], words = segs.flatMap(s => (isUnclear(s) ? [] : s.words || []));
+  const acts = (st.log || []).map(l => l.action);
+  const count = re => acts.filter(a => re.test(a)).length;
+  return {
+    sentences: segs.length,
+    words: words.length,
+    disagreements: words.filter(w => w.c < THRESHOLD).length,
+    facts: words.filter(w => w.ent).length,
+    corrections: count(/^speaker-correction$/),
+    noisy: segs.filter(s => s.kind === 'unclear' && s.cause !== 'no-text').length,
+    noText: segs.filter(s => s.cause === 'no-text').length,
+    overlaps: segs.filter(s => s.kind === 'overlap').length,
+    humanFixes: count(/^(word-changed|word-confirmed|unclear-resolved|kept-unclear|hindi-changed|english-changed|translation-checked)$/),
+    engineSwitches: count(/^engine-switched$/),
+    readbackVoice: count(/^readback-(yes|no) \(voice\)$/),
+    readbackButton: count(/^readback-(yes|no) \(button\)$/),
+    rerecorded: count(/^sentence-(rerecorded|retyped)$/),
+  };
+}

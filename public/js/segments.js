@@ -20,7 +20,7 @@ export async function loadDemos() {
 }
 
 export function segFromSpeech(st, { alts, conf, start, end, failed }, who) {
-  if (failed || !alts.length) return newSeg({ who, start, end, kind: 'unclear', lang: st.lang === 'auto' ? 'hi' : st.lang, alts: [], altsHi: [] });
+  if (failed || !alts.length) return newSeg({ who, start, end, kind: 'unclear', cause: 'no-text', lang: st.lang === 'auto' ? 'hi' : st.lang, alts: [], altsHi: [] });
   const g = glossary();
   const ranked = rerank(alts, st.lang, g);
   const det = detectLang(ranked[0], st.lang);

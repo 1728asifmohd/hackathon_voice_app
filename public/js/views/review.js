@@ -1,12 +1,41 @@
 import { h, T, L, row, paneHead, showLegal, sheet, closeSheet, toast, marker, LANGS, ENT, FIELDS, when, chip } from '../ui.js';
 import { getStatement, putStatement, log } from '../store.js';
 import { playClip, playBuffer, loadStatementAudio, stopPlayback } from '../audio.js';
-import { pending, deriveForm, text, isUnclear, correctionPhrase, THRESHOLD } from '../nlp.js';
+import { pending, deriveForm, text, isUnclear, correctionPhrase, flagReasons, checkSummary, clock } from '../nlp.js';
 import { confirmWord, replaceWord, resolveUnclear, keepUnclear, setTranslation, newSeg, replaceSentence } from '../segments.js';
 import { recover } from './record.js';
 
 export const formValues = st => { const d = deriveForm(st.segments); return Object.fromEntries(Object.keys(FIELDS).map(k => [k, st.form[k] ?? d[k]])); };
 export const logList = st => h`<ol class="log">${st.log.map(l => h`<li><small>${when(l.at)} · ${l.who}${l.seg === null ? '' : ` · #${l.seg + 1}`}</small><b>${l.action}</b>${l.old !== l.now && l.old ? h`<s lang="hi">${l.old}</s>` : ''}<span lang="hi">${l.new}</span></li>`)}</ol>`;
+
+// "Why flagged?": the rule behind each flag, in plain words.
+const pct = c => Math.round(c * 100);
+export function reasonText(r, seg) {
+  switch (r.code) {
+    case 'disagree': return T(`दो अलग लिखाइयों में यहाँ फ़र्क़ आया: ${r.heard.join(' / ')}। इसलिए भरोसा ${pct(r.conf)}% है, 80% से कम।`, `Two independent transcriptions disagreed here: ${r.heard.join(' / ')}. Confidence is ${pct(r.conf)}%, below the 80% bar.`);
+    case 'low': return T(`पहचानने वाले का भरोसा ${pct(r.conf)}% है, 80% से कम।`, `The recogniser's confidence is ${pct(r.conf)}%, below the 80% bar.`);
+    case 'corrected': return T(`बोलने वाले ने खुद सुधारा: "${r.from}" की जगह "${r.to}"। पुराना शब्द रिकॉर्ड में रहेगा।`, `The speaker corrected this: "${r.from}" became "${r.to}". The old words stay in the edit log.`);
+    case 'fact': return T(`यह ${L(ENT[r.ent])} है। नाम, तारीख और संख्याएँ हमेशा पक्की की जाती हैं, क्योंकि एक गलती केस बदल सकती है।`, `Type: ${L(ENT[r.ent])}. Names, dates and numbers are always confirmed, because one wrong fact can change a case.`) + (r.field ? ' ' + T(`यह "${L(FIELDS[r.field])}" में जाएगा।`, `It fills the "${L(FIELDS[r.field])}" field.`) : '');
+    case 'noise': return T(`${clock(seg.start)} पर शोर बहुत था, इसलिए शब्द नहीं लिखे गए। आवाज़ सहेजी गई है।`, `Too much noise at ${clock(seg.start)}, so no words were written. The audio is saved.`) + (r.options ? ' ' + T(`${r.options} संभावित पढ़ाई नीचे हैं।`, `${r.options} possible readings are below.`) : '');
+    case 'no-text': return T('बोलना सुना गया पर लिखाई नहीं लौटी (सेवा बंद या इंटरनेट नहीं)। आवाज़ सहेजी गई है।', 'Speech was heard but no text came back (service down or offline). The audio is saved.');
+    case 'overlap': return T('दो लोग एक साथ बोले। किसने क्या कहा, यह मशीन तय नहीं करती।', 'Two people spoke at once. The app does not guess who said what.');
+    case 'manual': return T('इस हिस्से की लिखाई नहीं हुई। सुनकर लिखें।', 'This part was not transcribed. Listen and type it.');
+    default: return '';
+  }
+}
+const whyBox = (seg, w) => { const rs = flagReasons(seg, w).map(r => reasonText(r, seg)).filter(Boolean); return rs.length ? h`<div class="why"><b>${T('क्यों चिह्नित?', 'Why flagged?')}</b><ul>${rs.map(x => h`<li>${x}</li>`)}</ul></div>` : ''; };
+
+export function checksStrip(st) {
+  const c = checkSummary(st);
+  // [count, Hindi, English singular, English plural]; the first three always show, the rest only when they happened.
+  const items = [
+    [c.words, 'शब्द', 'word', 'words'], [c.disagreements, 'शक वाले शब्द', 'unsure word', 'unsure words'], [c.facts, 'नाम/तारीख/संख्या', 'fact to confirm', 'facts to confirm'],
+    [c.corrections, 'बोलने वाले के सुधार', 'speaker correction', 'speaker corrections'], [c.noisy, 'शोर वाले हिस्से', 'noisy stretch', 'noisy stretches'], [c.overlaps, 'एक साथ बोलना', 'overlap', 'overlaps'],
+    [c.noText, 'बिना लिखाई', 'piece with no text', 'pieces with no text'], [c.engineSwitches, 'मोड बदला', 'mode switch', 'mode switches'], [c.humanFixes, 'इंसान ने जाँचा', 'human check', 'human checks'],
+    [c.readbackVoice, 'आवाज़ से हाँ/नहीं', 'voice answer', 'voice answers'], [c.readbackButton, 'बटन से हाँ/नहीं', 'button answer', 'button answers'], [c.rerecorded, 'दोबारा रिकॉर्ड', 're-recorded line', 're-recorded lines'],
+  ].filter(([n], i) => i < 3 || n > 0).map(([n, hi, one, many]) => [n, T(hi, n === 1 ? one : many)]);
+  return h`<section class="checks" aria-label="${T('जाँच का सार', 'Checks run')}"><b>${T('इस बयान की जाँच कैसे हुई', 'How this statement was checked')}</b><div>${items.map(([n, l]) => h`<span><i>${n}</i> ${l}</span>`)}</div><a href="#/how">${T('यह कैसे काम करता है', 'How it works')} →</a></section>`;
+}
 
 export async function review(root, ctx, id) {
   let st = await getStatement(id);
@@ -18,6 +47,7 @@ export async function review(root, ctx, id) {
   function paint() {
     const y = scrollY, p = pending(st), f = formValues(st);
     root.innerHTML = String(h`<div class="review"><header class="top"><h1>${T('जाँच', 'Review')}: ${st.speaker}</h1><p class="hint">${T('पीला = पक्का नहीं। नीली रेखा = नाम, तारीख, नंबर पक्का करें। लाल = साफ़ नहीं सुना गया।', 'Yellow = unsure. Blue = confirm this name, date or number. Red = not heard clearly.')}</p></header>
+      ${checksStrip(st)}
       ${paneHead(en)}<ol class="rows">${st.segments.map((s, i) => row(s, i, { review: true, en }))}</ol>
       <button class="btn" data-act="addline">${T('छूटा वाक्य जोड़ें', 'Add a missed sentence')}</button>
       <section class="form"><h2>${T('विवरण', 'Details')}</h2><p class="hint">${T('केवल बोली गई बातों से भरा गया है।', 'Filled only from what was spoken.')}</p>
@@ -35,7 +65,7 @@ export async function review(root, ctx, id) {
     const total = s.words.reduce((n, x) => n + x.t.length + 1, 0);
     const before = s.words.slice(0, k).reduce((n, x) => n + x.t.length + 1, 0) + w.t.length / 2;
     const alts = [...new Set([w.t, ...w.alts])].slice(0, 3);
-    const d = sheet(h`<h2 lang="hi">${w.t}</h2><p class="hint">${w.ent ? L(ENT[w.ent]) + '. ' : ''}${w.c < THRESHOLD ? T(`भरोसा ${Math.round(w.c * 100)}%`, `${Math.round(w.c * 100)}% confidence`) : w.ent ? T('नाम और संख्या हमेशा पक्की की जाती है।', 'Names and numbers are always confirmed.') : ''}</p>
+    const d = sheet(h`<h2 lang="hi">${w.t}</h2>${whyBox(s, w)}
       <button class="btn wide" data-act="play">▶ ${T('5 सेकंड सुनें', 'Play 5 seconds')}</button>
       <div class="alts">${alts.map((a, n) => h`<button class="alt" lang="hi" data-act="alt" data-v="${a}">${a}${n === 0 ? h`<small>${T('यही सही है', 'This is right')}</small>` : ''}</button>`)}</div>
       <label class="f">${T('या सही शब्द लिखें', 'Or type what was said')}<input id="wv" lang="hi" value="${w.t}" maxlength="120"></label>
@@ -48,7 +78,7 @@ export async function review(root, ctx, id) {
   }
   function unclearSheet(i) {
     const s = st.segments[i];
-    const d = sheet(h`<h2>${marker(s)}</h2><button class="btn wide" data-act="play">▶ ${T('फिर सुनें', 'Play again')}</button>
+    const d = sheet(h`<h2>${marker(s)}</h2>${whyBox(s)}<button class="btn wide" data-act="play">▶ ${T('फिर सुनें', 'Play again')}</button>
       ${s.alts?.length ? h`<div class="alts">${s.alts.slice(0, 3).map((a, n) => h`<button class="alt" lang="hi" data-act="alt" data-n="${n}">${a}</button>`)}</div>` : ''}
       <label class="f">${T('जो सुना, वही लिखें', 'Type exactly what you hear')}<textarea id="uv" rows="3" lang="hi"></textarea></label>
       <div class="pair"><button class="btn" data-act="keep">${T('साफ़ नहीं है, ऐसे ही रखें', 'Cannot be heard, keep mark')}</button><button class="btn primary" data-act="type">${T('सहेजें', 'Save')}</button></div>`, (act, el) => {
