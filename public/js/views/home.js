@@ -2,7 +2,8 @@ import { h, T, L, LANGS, TYPES, STATUS, when, toast, sheet, closeSheet } from '.
 import { listStatements, deleteStatement, getStatement, newStatement, putStatement, officer, settings, glossary, log } from '../store.js';
 import { loadDemos } from '../segments.js';
 import { speak, stopSpeaking, audioContext } from '../audio.js';
-import { browserSttAvailable } from '../stt.js';
+import { browserSttAvailable, listenAnswer } from '../stt.js';
+import { parseAnswer } from '../nlp.js';
 
 export async function home(root, { go }) {
   const list = (await listStatements()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -83,19 +84,36 @@ export async function setup(root, { go, config, prompts }, demoId) {
     if (!f.speaker.trim()) return toast(T('नाम लिखें', 'Enter the speaker name'));
     const engine = demo ? 'demo' : f.lang === 'other' ? 'none' : f.engine;
     const say = async () => { if ((await speak(prompts.start)) === 'no-voice') toast(T('आवाज़ नहीं चली। यह वाक्य पढ़कर सुनाएँ।', 'No voice available. Please read this aloud.')); };
-    const d = sheet(h`<h2>${T('बोलने वाले को सुनाएँ', 'Play this to the speaker')}</h2><blockquote lang="hi">${prompts.start}</blockquote>
-      <button class="btn wide" data-act="again">${T('फिर सुनाएँ', 'Play again')}</button>
-      <div class="pair"><button class="btn" data-act="close">${T('राज़ी नहीं', 'Not agreed')}</button><button class="btn primary" data-act="ok">${T('बोलने वाला राज़ी है', 'Speaker agreed')}</button></div>`, async act => {
-      if (act === 'again') return say();
-      if (act !== 'ok') return;
+    // Spoken consent: after the message, the speaker can answer haan / nahi out loud.
+    const server = config.serverStt && engine !== 'none', canHear = engine !== 'none' && (server || browserSttAvailable);
+    let heard = null;
+    const hear = async () => {
+      if (!canHear || !d.open) return;
+      const el = d.querySelector('#cl');
+      el.textContent = T('सुन रहे हैं: बोलने वाला "हाँ" या "नहीं" कहे', 'Listening: the speaker can say "haan" or "nahi"');
+      heard?.cancel(); heard = listenAnswer({ server });
+      const out = await heard.result;
+      if (!d.open) return;
+      const a = out ? parseAnswer(out.alts[0]) : null;
+      if (a === 'yes') return agree('voice');
+      el.textContent = a === 'no' ? T('बोलने वाले ने "नहीं" कहा। रिकॉर्डिंग शुरू न करें।', 'The speaker said no. Do not start recording.') : T('जवाब नहीं समझा। फिर सुनाएँ या बटन दबाएँ।', 'Answer not understood. Play again or use the buttons.');
+    };
+    const agree = async how => {
+      heard?.cancel();
       const st = newStatement({ type: f.type, speaker: f.speaker.trim(), caseNo: f.caseNo.trim(), lang: f.lang, engine, demo: demo?.id || null });
-      log(st, 'consent', '', `${st.speaker}: agreed to recording`);
+      log(st, 'consent', '', `${st.speaker}: agreed to recording (${how})`);
       await putStatement(st);
       closeSheet();
       go('record', st.id);
+    };
+    const d = sheet(h`<h2>${T('बोलने वाले को सुनाएँ', 'Play this to the speaker')}</h2><blockquote lang="hi">${prompts.start}</blockquote><p class="hint" id="cl" role="status"></p>
+      <button class="btn wide" data-act="again">${T('फिर सुनाएँ', 'Play again')}</button>
+      <div class="pair"><button class="btn" data-act="close">${T('राज़ी नहीं', 'Not agreed')}</button><button class="btn primary" data-act="ok">${T('बोलने वाला राज़ी है', 'Speaker agreed')}</button></div>`, async act => {
+      if (act === 'again') { heard?.cancel(); return say().then(hear); }
+      if (act === 'ok') agree('button');
     });
-    d.onclose = () => stopSpeaking();
-    say();
+    d.onclose = () => { heard?.cancel(); stopSpeaking(); };
+    say().then(hear);
   };
   root.onclick = null;
 }

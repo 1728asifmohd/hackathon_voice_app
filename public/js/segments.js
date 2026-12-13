@@ -92,7 +92,10 @@ export function replaceSentence(st, i, value, hi, en, clipId) {
   const s = st.segments[i], old = text(s);
   log(st, clipId ? 'sentence-rerecorded' : 'sentence-retyped', old, value, i);
   const d = detectLang(value, s.lang);
-  s.words = extractEntities(tokens(value).map(t => ({ t, c: 1, ent: null, role: null, alts: [], ok: true })), glossary()).map(w => ({ ...w, ok: true }));
+  // Facts the speaker repeated keep their form role (victim, accused, place…); changed facts lose it.
+  const roles = new Map(s.words.filter(w => w.role).map(w => [bare(w.t), w.role]));
+  s.words = extractEntities(tokens(value).map(t => ({ t, c: 1, ent: null, role: null, alts: [], ok: true })), glossary())
+    .map(w => ({ ...w, role: w.role || roles.get(bare(w.t)) || null, ok: true }));
   if (clipId) s.clipId = clipId;
   Object.assign(s, { lang: d.lang, mixed: d.mixed, hi, en, hiDraft: false, stale: false, readback: null, fixed: old });
 }

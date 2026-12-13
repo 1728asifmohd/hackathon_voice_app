@@ -35,11 +35,15 @@ export async function sign(root, ctx, id) {
   const noSpeaker = st.type === 'witness';
   const marked = { s: noSpeaker, o: false };
   root.innerHTML = String(h`<div class="signv"><header class="top"><h1>${T('हस्ताक्षर', 'Sign')}</h1><p class="hint">${T('हस्ताक्षर के बाद बयान बदला नहीं जा सकता।', 'After signing, the statement cannot be changed.')}</p></header>
-    ${noSpeaker ? h`<section class="card"><h2>${st.speaker}</h2><p>${T('हर वाक्य सुनकर पक्का किया। पुलिस को दिए गवाह के बयान पर बोलने वाले के हस्ताक्षर नहीं होते (BNSS धारा 181)।', 'Confirmed every sentence in read-back. The speaker does not sign a witness statement made to police (BNSS section 181).')}</p></section>` : h`<section class="card"><h2>${st.speaker}</h2><div class="seg2"><button data-act="mode" data-v="sign" aria-pressed="true">${T('हस्ताक्षर', 'Signature')}</button><button data-act="mode" data-v="thumb" aria-pressed="false">${T('अंगूठा', 'Thumb')}</button></div><canvas id="ps" width="800" height="300" aria-label="${T('बोलने वाले का हस्ताक्षर', 'Speaker signature')}"></canvas><p class="hint" id="mh"></p><button class="link" data-act="cs">${T('मिटाएँ', 'Clear')}</button></section>`}
-    <section class="card"><h2>${officer()}</h2><canvas id="po" width="800" height="300" aria-label="${T('अधिकारी का हस्ताक्षर', 'Officer signature')}"></canvas><button class="link" data-act="co">${T('मिटाएँ', 'Clear')}</button></section>
-    <button class="btn primary big" data-act="done" disabled>${T('बयान पक्का करें', 'Sign statement')}</button></div>`);
+    ${noSpeaker ? h`<section class="card"><h2>${st.speaker}</h2><p>${T('हर वाक्य सुनकर पक्का किया। पुलिस को दिए गवाह के बयान पर बोलने वाले के हस्ताक्षर नहीं होते (BNSS धारा 181)।', 'Confirmed every sentence in read-back. The speaker does not sign a witness statement made to police (BNSS section 181).')}</p></section>` : h`<section class="card"><h2>${st.speaker}</h2><div class="seg2"><button data-act="mode" data-v="sign" aria-pressed="true">${T('हस्ताक्षर', 'Signature')}</button><button data-act="mode" data-v="thumb" aria-pressed="false">${T('अंगूठा', 'Thumb')}</button></div><div class="pad"><canvas id="ps" width="800" height="300" aria-label="${T('बोलने वाले का हस्ताक्षर', 'Speaker signature')}"></canvas><span class="padhint" data-for="ps">${T('यहाँ उँगली से हस्ताक्षर करें', 'Sign here with a finger or mouse')}</span></div><p class="hint" id="mh"></p><button class="link" data-act="cs">${T('मिटाएँ', 'Clear')}</button></section>`}
+    <section class="card"><h2>${officer()}</h2><div class="pad"><canvas id="po" width="800" height="300" aria-label="${T('अधिकारी का हस्ताक्षर', 'Officer signature')}"></canvas><span class="padhint" data-for="po">${T('यहाँ हस्ताक्षर करें', 'Sign here')}</span></div><button class="link" data-act="co">${T('मिटाएँ', 'Clear')}</button></section>
+    <p class="hint" id="why">${noSpeaker ? T('अधिकारी के हस्ताक्षर के बाद बटन चालू होगा।', 'The button turns on after the officer signs.') : T('दोनों हस्ताक्षर के बाद बटन चालू होगा।', 'The button turns on after both signatures.')}</p><button class="btn primary big" data-act="done" disabled>${T('बयान पक्का करें', 'Sign statement')}</button></div>`);
   const $ = s => root.querySelector(s);
-  const upd = () => { $('[data-act=done]').disabled = !(marked.s && marked.o); };
+  const upd = () => {
+    $('[data-act=done]').disabled = !(marked.s && marked.o);
+    $('#why').hidden = marked.s && marked.o;
+    root.querySelectorAll('.padhint').forEach(x => { x.hidden = x.dataset.for === 'ps' ? marked.s : marked.o; });
+  };
   const cs = noSpeaker ? null : pad($('#ps'), () => mode, () => { marked.s = true; upd(); });
   const co = pad($('#po'), () => 'sign', () => { marked.o = true; upd(); });
   root.onclick = async e => {

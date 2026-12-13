@@ -1,7 +1,7 @@
 import { h, T, L, ENT, toast } from '../ui.js';
 import { getStatement, putStatement, putAudio, log, uid } from '../store.js';
 import { speak, stopSpeaking, Mic, wav } from '../audio.js';
-import { listenOnce, browserSttAvailable, ServerStt } from '../stt.js';
+import { listenAnswer, listenOnce, browserSttAvailable, ServerStt } from '../stt.js';
 import { pending, canSign, text, parseAnswer, draftHindi, detectLang } from '../nlp.js';
 import { replaceSentence } from '../segments.js';
 
@@ -10,7 +10,7 @@ export async function readback(root, ctx, id) {
   if (!st) return ctx.go('home');
   if (st.status === 'signed') return ctx.go('export', id);
   if (pending(st).length || !st.segments.length) return ctx.go('review', id);
-  let i = st.segments.findIndex(s => s.readback !== 'yes'), step = 0, started = false, alive = true, voice = st.engine === 'browser', listening = null, fixing = null, note = '', turn = 0;
+  let i = st.segments.findIndex(s => s.readback !== 'yes'), step = 0, started = false, alive = true, server = st.engine === 'server' || (st.engine === 'demo' && ctx.config.serverStt), canListen = server || browserSttAvailable, voice = canListen && st.engine !== 'none', listening = null, fixing = null, note = '', turn = 0;
 
   // Step 0 is the sentence. Each later step asks about one name or number in it.
   const asks = s => s.words.filter(w => w.ent);
@@ -20,7 +20,7 @@ export async function readback(root, ctx, id) {
     const done = st.segments.filter(s => s.readback === 'yes').length, all = canSign(st), s = st.segments[i];
     root.innerHTML = String(h`<div class="rb"><header class="top"><h1>${T('पढ़कर सुनाना', 'Read-back')}</h1><div class="prog" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${st.segments.length}"><i style="width:${(done / st.segments.length) * 100}%"></i></div><p class="hint">${done} / ${st.segments.length} ${T('वाक्य पक्के हुए', 'sentences confirmed')}</p></header>
       ${all ? h`<section class="card good"><h2>${T('हर वाक्य पक्का हो गया', 'Every sentence is confirmed')}</h2><button class="btn primary big" data-act="sign">${T('हस्ताक्षर करें', 'Go to sign')}</button></section>`
-      : !started ? h`<section class="card"><blockquote lang="hi">${ctx.prompts.readback}</blockquote>${browserSttAvailable ? h`<label class="sw"><input type="checkbox" id="vc" ${voice ? 'checked' : ''}> <span>${T('हाँ / नहीं आवाज़ से सुनें (Chrome में आवाज़ Google को जाती है)', 'Listen for haan / nahi by voice (in Chrome, audio goes to Google)')}</span></label>` : ''}<button class="btn primary big" data-act="start">${T('सुनाना शुरू करें', 'Start read-back')}</button></section>`
+      : !started ? h`<section class="card"><blockquote lang="hi">${ctx.prompts.readback}</blockquote>${canListen ? h`<label class="sw"><input type="checkbox" id="vc" ${voice ? 'checked' : ''}> <span>${server ? T('हाँ / नहीं आवाज़ से सुनें (आवाज़ Sarvam AI को जाती है)', 'Listen for haan / nahi by voice (audio goes to Sarvam AI)') : T('हाँ / नहीं आवाज़ से सुनें (Chrome में आवाज़ Google को जाती है)', 'Listen for haan / nahi by voice (in Chrome, audio goes to Google)')}</span></label>` : ''}<button class="btn primary big" data-act="start">${T('सुनाना शुरू करें', 'Start read-back')}</button></section>`
       : fixing ? fixCard() : h`<section class="card ask"><small>${T('वाक्य', 'Sentence')} ${i + 1}${step ? ` · ${L(ENT[asks(s)[step - 1].ent])}` : ''}</small><p class="say" lang="hi">${line()}</p><p class="hint" id="note" role="status">${note}</p>
         <div class="yn"><button class="no" data-act="no">${T('नहीं', 'Nahi')}</button><button class="yes" data-act="yes">${T('हाँ', 'Haan')}</button></div><button class="link" data-act="repeat">${T('फिर सुनाएँ', 'Repeat')}</button></section>`}
       <ol class="rblist">${st.segments.map((x, n) => h`<li class="rb-${x.readback || 'none'} ${n === i && started && !all ? 'cur' : ''}"><button data-act="jump" data-i="${n}"><span aria-label="${x.readback === 'yes' ? T('पक्का', 'confirmed') : x.readback === 'no' ? T('गलत', 'rejected') : T('बाकी', 'waiting')}">${x.readback === 'yes' ? '✓' : x.readback === 'no' ? '✕' : n + 1}</span><span lang="hi">${text(x)}</span></button></li>`)}</ol></div>`);
@@ -42,7 +42,7 @@ export async function readback(root, ctx, id) {
     if (r === 'no-voice') { note = T('इस डिवाइस में हिंदी आवाज़ नहीं है। अधिकारी यह वाक्य पढ़कर सुनाएँ।', 'No Hindi voice on this device. Officer: please read this aloud.'); paint(); }
     if (!voice) return;
     for (let tries = 0; tries < 2; tries++) {
-      listening = listenOnce();
+      listening = listenAnswer({ server });
       const el = root.querySelector('#note');
       if (el && r !== 'no-voice') el.textContent = T('सुन रहे हैं: हाँ या नहीं', 'Listening for haan or nahi');
       const out = await listening.result;

@@ -1,5 +1,5 @@
 // Speech engines behind one shape: { onPartial, onFinal({alts, conf, start, end}), onError } + feed/pause/resume/stop.
-import { wav } from './audio.js';
+import { wav, Mic } from './audio.js';
 
 const SR = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const browserSttAvailable = Boolean(SR);
@@ -115,6 +115,28 @@ export function listenOnce(ms = 7000) {
     try { r.start(); } catch { res(null); }
   });
   return { result: p, cancel: () => { try { r?.abort(); } catch { /* ended */ } } };
+}
+
+// A short spoken answer ("haan" / "nahi"): server speech when it is on, otherwise the browser's.
+// Ends at the first pause after speech, or after ms. Same shape as listenOnce.
+export function listenAnswer({ server = false, ms = 7000 } = {}) {
+  if (!server) return listenOnce(ms);
+  let mic = null, stt = null, done = false, finish;
+  const result = new Promise(res => { finish = v => { if (done) return; done = true; clearTimeout(timer); mic?.close(); res(v); }; });
+  // At the time limit, send whatever was heard; the answer wins if it arrives, otherwise null.
+  const timer = setTimeout(async () => { if (stt && mic?.stream) await stt.stop().catch(() => {}); finish(null); }, ms);
+  (async () => {
+    try {
+      mic = new Mic((b, rms) => stt?.feed(b, rms));
+      stt = new ServerStt({ lang: 'hi', terms: ['हाँ', 'नहीं', 'जी', 'सही'], now: () => mic.time,
+        onPartial() {}, onError() {},
+        onFinal: r => { if (r.alts?.length) finish({ alts: r.alts, conf: null }); } });
+      await mic.open();
+      if (done) return mic.close();
+      stt.start();
+    } catch { finish(null); }
+  })();
+  return { result, cancel: () => { stt && (stt.open = false); finish(null); } };
 }
 
 export async function translate(text, lang, target) {
