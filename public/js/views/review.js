@@ -1,7 +1,8 @@
 import { h, T, L, row, paneHead, showLegal, sheet, closeSheet, toast, marker, LANGS, ENT, FIELDS, when, chip } from '../ui.js';
 import { getStatement, putStatement, log } from '../store.js';
-import { playClip, playBuffer, loadStatementAudio, stopPlayback } from '../audio.js';
-import { pending, deriveForm, text, isUnclear, correctionPhrase, flagReasons, checkSummary, clock } from '../nlp.js';
+import { playClip, playBuffer, loadStatementAudio, stopPlayback, playbackEnded } from '../audio.js';
+import { listenAnswer, browserSttAvailable } from '../stt.js';
+import { pending, deriveForm, text, isUnclear, correctionPhrase, flagReasons, checkSummary, clock, parseReviewCommand } from '../nlp.js';
 import { confirmWord, replaceWord, resolveUnclear, keepUnclear, setTranslation, newSeg, replaceSentence } from '../segments.js';
 import { recover } from './record.js';
 
@@ -54,7 +55,7 @@ export async function review(root, ctx, id) {
         ${Object.entries(FIELDS).map(([k, v]) => h`<label class="f">${L(v)}<textarea data-field="${k}" rows="${k === 'sequence' ? 6 : 1}" lang="hi" placeholder="${T('नहीं बताया', 'Not mentioned')}">${f[k]}</textarea></label>`)}</section>
       <details><summary>${T('बदलाव का रिकॉर्ड', 'Edit log')} (${st.log.length})</summary>${logList(st)}</details>
       <footer class="dock solo"><span class="count">${p.length ? h`<b>${p.length}</b> ${T('जगह जाँच बाकी', 'left to check')}` : T('सब जाँच लिया', 'All checked')}</span>
-        ${p.length ? h`<button class="btn" data-act="next">${T('अगला', 'Next one')}</button>` : ''}<button class="btn primary" data-act="readback" ${p.length ? 'disabled' : ''}>${T('पढ़कर सुनाएँ', 'Read back')}</button></footer></div>`);
+        ${p.length && canVoice ? h`<button class="btn ${voice ? 'danger' : ''}" data-act="voice">${voice ? T('आवाज़ बंद', 'Stop voice') : T('🎤 आवाज़ से जाँचें', '🎤 Check by voice')}</button>` : ''}${p.length ? h`<button class="btn" data-act="next">${T('अगला', 'Next one')}</button>` : ''}<button class="btn primary" data-act="readback" ${p.length ? 'disabled' : ''}>${T('पढ़कर सुनाएँ', 'Read back')}</button></footer></div>`);
     scrollTo(0, y);
   }
   const save = async () => { await putStatement(st); closeSheet(); paint(); };
@@ -74,7 +75,7 @@ export async function review(root, ctx, id) {
       replaceWord(st, i, k, act === 'alt' ? el.dataset.v : d.querySelector('#wv').value);
       save();
     });
-    play(() => playClip(st, s, before / total));
+    return play(() => playClip(st, s, before / total));
   }
   function unclearSheet(i) {
     const s = st.segments[i];
@@ -89,7 +90,7 @@ export async function review(root, ctx, id) {
       save();
     });
     const hear = () => play(async () => playBuffer(await loadStatementAudio(st), s.start, s.kind === 'manual' ? Math.max(5, s.end - s.start) : 5));
-    hear();
+    return hear();
   }
   function transSheet(i) {
     const s = st.segments[i];
@@ -127,7 +128,83 @@ export async function review(root, ctx, id) {
     const sel = d.querySelector('#fs');
     if (sel) { sel.value = earlier.at(-1).n; sel.onchange = () => { d.querySelector('#fv').value = text(st.segments[sel.value]); }; }
   }
-  const open = (why, i, k) => { document.querySelector(`[data-row="${i}"]`)?.scrollIntoView({ block: 'center' }); ({ unclear: unclearSheet, translation: transSheet, correction: fixSheet, low: wordSheet, entity: wordSheet })[why](i, k); };
+  const open = (why, i, k) => { document.querySelector(`[data-row="${i}"]`)?.scrollIntoView({ block: 'center' }); return ({ unclear: unclearSheet, translation: transSheet, correction: fixSheet, low: wordSheet, entity: wordSheet })[why](i, k); };
+
+  // ---- Check by voice: the officer works through the flags hands-free ----
+  const canVoice = ctx.config.serverStt || browserSttAvailable;
+  let voice = null; // { listen, skipped:Set }
+  let note = '';
+  const status = msg => {
+    const d = document.getElementById('sheet');
+    if (!d?.open) return;
+    let el = d.querySelector('.vstat');
+    if (!el) { el = document.createElement('p'); el.className = 'vstat'; el.setAttribute('role', 'status'); d.prepend(el); }
+    el.textContent = msg;
+  };
+  const click = sel => { const b = document.querySelector('#sheet ' + sel); if (b) b.click(); return Boolean(b); };
+  // A finishing button saves asynchronously and then closes the sheet; wait for that before opening the next.
+  const finish = async sel => {
+    if (!click(sel)) return false;
+    for (let t = 0; t < 50 && document.getElementById('sheet')?.open; t++) await new Promise(r => setTimeout(r, 100));
+    return true;
+  };
+  const field = sel => document.querySelector('#sheet ' + sel);
+  function stopVoice(msg) {
+    if (!voice) return;
+    voice.listen?.cancel(); voice = null;
+    if (msg) toast(msg);
+    paint();
+  }
+  // Returns true when this flag is finished (saved, kept or skipped).
+  async function command(n, c) {
+    const key = `${n.why}:${n.i}:${n.k}`;
+    if (c.cmd === 'stop') { closeSheet(); stopVoice(T('आवाज़ से जाँच बंद', 'Voice check stopped')); return true; }
+    if (c.cmd === 'next') { voice.skipped.add(key); closeSheet(); return true; }
+    if (c.cmd === 'repeat') { click('[data-act=play]'); await new Promise(r => setTimeout(r, 400)); await playbackEnded(); return false; }
+    if (n.why === 'low' || n.why === 'entity') {
+      const inp = field('#wv'), w = st.segments[n.i].words[n.k];
+      if (c.cmd === 'yes') return inp && inp.value.trim() !== w.t ? finish('[data-act=type]') : finish('[data-act=alt]');
+      if (c.cmd === 'text' && inp) { inp.value = c.value; note = T(`सुना: "${c.value}"। सहेजने के लिए "सही है" बोलें।`, `Heard "${c.value}". Say "sahi hai" to save it.`); return false; }
+      note = (T('सही शब्द बोलें, या "अगला"।', 'Say the right word, or "agla" to skip.')); return false;
+    }
+    if (n.why === 'unclear') {
+      const ta = field('#uv');
+      if (c.cmd === 'keep') return finish('[data-act=keep]');
+      if (c.cmd === 'yes') { if (ta?.value.trim()) return finish('[data-act=type]'); note = (T('पहले बोलें कि क्या कहा गया था।', 'First say what was said.')); return false; }
+      if (c.cmd === 'text' && ta) { ta.value = c.value; note = T(`सुना: "${c.value}"। सहेजने के लिए "सही है" बोलें।`, `Heard "${c.value}". Say "sahi hai" to save it.`); return false; }
+      note = (T('जो सुना वह बोलें, या "साफ़ नहीं"।', 'Say what you hear, or "saaf nahi" to keep the mark.')); return false;
+    }
+    if (n.why === 'translation') {
+      if (c.cmd === 'yes') return finish('[data-act=ok]');
+      note = (T('अनुवाद बदलना हो तो टाइप करें, या "अगला"।', 'To change the translation, type it, or say "agla".')); return false;
+    }
+    if (n.why === 'correction') {
+      if (c.cmd === 'yes') return finish('[data-act=ok]');
+      if (c.cmd === 'no') return finish('[data-act=none]');
+    }
+    note = (T('"सही है", "नहीं" या "अगला" बोलें।', 'Say "sahi hai", "nahi" or "agla".')); return false;
+  }
+  async function voiceLoop() {
+    while (voice) {
+      const n = pending(st).find(x => !voice.skipped.has(`${x.why}:${x.i}:${x.k}`));
+      if (!n) { stopVoice(pending(st).length ? T('छोड़े गए निशान बाकी हैं।', 'Only skipped flags are left.') : T('सब जाँच लिया।', 'All checked.')); return; }
+      await open(n.why, n.i, n.k);
+      await playbackEnded();
+      for (let tries = 0, done = false; voice && !done;) {
+        if (!document.getElementById('sheet')?.open) return stopVoice();
+        status(note || T('सुन रहे हैं: "सही है", "अगला", "फिर से", या सही शब्द बोलें', 'Listening: "sahi hai", "agla", "phir se", or say the right word'));
+        note = '';
+        voice.listen = listenAnswer({ server: ctx.config.serverStt, ms: 8000 });
+        const out = await voice.listen.result;
+        if (!voice) return;
+        const c = out ? parseReviewCommand(out.alts[0]) : null;
+        if (!c) { if (++tries >= 3) { status(T('आवाज़ नहीं सुनी। बटन इस्तेमाल करें।', 'Nothing heard. Use the buttons.')); return stopVoice(); } continue; }
+        tries = 0;
+        log(st, 'voice-command', '', c.cmd === 'text' ? c.value : c.cmd, n.i);
+        done = await command(n, c);
+      }
+    }
+  }
 
   root.onclick = async e => {
     const b = e.target.closest('[data-act]');
@@ -141,6 +218,7 @@ export async function review(root, ctx, id) {
     if (a === 'fix') fixSheet(i);
     if (a === 'more') moreSheet(i);
     if (a === 'next') { const n = pending(st)[0]; if (n) open(n.why, n.i, n.k); }
+    if (a === 'voice') { if (voice) stopVoice(); else { voice = { skipped: new Set() }; paint(); voiceLoop(); } }
     if (a === 'play') { const s = st.segments[i]; play(async () => playBuffer(await loadStatementAudio(st, s.clipId), s.clipId ? 0 : s.start, s.clipId ? undefined : s.end - s.start)); }
     if (a === 'addline') { st.segments.push(newSeg({ kind: 'manual', start: st.duration, end: st.duration, alts: [] })); log(st, 'sentence-added', '', '', st.segments.length - 1); await putStatement(st); paint(); unclearSheet(st.segments.length - 1); }
     if (a === 'readback') ctx.go('readback', id);
@@ -153,5 +231,5 @@ export async function review(root, ctx, id) {
     await putStatement(st);
   };
   paint();
-  return () => { stopPlayback(); closeSheet(); root.onchange = null; };
+  return () => { voice?.listen?.cancel(); voice = null; stopPlayback(); closeSheet(); root.onchange = null; };
 }

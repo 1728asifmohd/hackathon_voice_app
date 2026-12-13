@@ -125,3 +125,14 @@ test('check summary counts the checks run on the Bhojpuri demo', () => {
   assert.ok(s.disagreements >= 3 && s.facts >= 3 && s.noisy >= 1);
   assert.deepEqual([s.corrections, s.readbackVoice, s.readbackButton, s.engineSwitches], [1, 1, 1, 1]);
 });
+
+test('review voice commands', () => {
+  const c = s => n.parseReviewCommand(s)?.cmd;
+  assert.equal(c('सही है।'), 'yes'); assert.equal(c('हाँ'), 'yes'); assert.equal(c('जी'), 'yes');
+  assert.equal(c('नहीं'), 'no'); assert.equal(c('सही नहीं है'), 'no');
+  assert.equal(c('अगला'), 'next'); assert.equal(c('Next'), 'next');
+  assert.equal(c('फिर से'), 'repeat'); assert.equal(c('साफ़ नहीं है'), 'keep'); assert.equal(c('बंद करो'), 'stop');
+  assert.deepEqual(n.parseReviewCommand('तरकारी।'), { cmd: 'text', value: 'तरकारी' });
+  assert.equal(c('हम चौक बाजार में तरकारी कीने गइल रहनी'), 'text'); // a long sentence is never taken as yes/no
+  assert.equal(n.parseReviewCommand('  '), null);
+});

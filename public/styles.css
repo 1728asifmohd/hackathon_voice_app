@@ -185,3 +185,5 @@ figure{margin:0}figure img{width:100%;border-bottom:1.5px solid var(--ink)}
 .how .where{font-size:.75rem;font-weight:700;border:1.5px solid var(--line);border-radius:99px;padding:2px 8px;white-space:nowrap}
 .how .fb{font-size:.9rem;border-left:4px solid var(--orange);padding-left:10px}
 .how .status{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px}.how .status .on span{color:#1d7a3e}.how .status .off span{color:var(--tape)}
+.vstat{background:var(--blue);color:#fff;font-weight:700;border-radius:6px;padding:8px 12px;margin:0 0 10px}
+.dock.solo{flex-wrap:wrap}.dock.solo [data-act=voice]{flex:1 1 100%;order:-1}

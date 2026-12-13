@@ -274,3 +274,20 @@ export function checkSummary(st) {
     rerecorded: count(/^sentence-(rerecorded|retyped)$/),
   };
 }
+
+// Officer's spoken command in review. Order matters: stop/skip/repeat/keep win over yes/no,
+// and anything else is a correction that still needs a spoken or tapped "sahi hai" to save.
+const CMD = {
+  stop: /^(बंद( करो| कर दो)?|रुको|रुकिए|बस|stop|band karo)$/u,
+  next: /^(अगला|अगले|आगे|आगे बढ़ो|छोड़ो|छोड़ दो|next|agla|skip)$/u,
+  repeat: /^(फिर से|फिर से सुनाओ|दोबारा|दोबारा सुनाओ|सुनाओ|फिर सुनाओ|repeat|phir se)$/u,
+  keep: /^(साफ़ नहीं|साफ नहीं|साफ़ नहीं है|साफ नहीं है|रहने दो|ऐसे ही रखो|saaf nahi|saaf nahin)$/u,
+};
+export function parseReviewCommand(s) {
+  const t = String(s || '').trim().replace(/[.,!?।]+$/u, '').replace(/\s+/g, ' ').toLowerCase();
+  if (!t) return null;
+  for (const [cmd, re] of Object.entries(CMD)) if (re.test(t)) return { cmd };
+  const a = tokens(t).length <= 3 ? parseAnswer(t) : null;
+  if (a) return { cmd: a };
+  return { cmd: 'text', value: String(s).trim().replace(/[.!?।]+$/u, '') };
+}

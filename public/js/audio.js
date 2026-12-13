@@ -70,8 +70,12 @@ export function playBuffer(buf, start = 0, dur = undefined, analyser = null) {
   if (analyser) s.connect(analyser);
   s.start(0, Math.max(0, Math.min(start, buf.duration)), dur);
   playing = s;
+  ended = new Promise(res => { s.onended = res; });
   return s;
 }
+// Resolves when the current clip stops (or at once if nothing plays), so listening never hears it.
+let ended = Promise.resolve();
+export const playbackEnded = () => Promise.race([ended, new Promise(r => setTimeout(r, 30_000))]);
 export async function playClip(st, seg, frac = 0.5) {
   if (seg.clipId) return playBuffer(await loadStatementAudio(st, seg.clipId));
   const mid = seg.start + (seg.end - seg.start) * frac;
